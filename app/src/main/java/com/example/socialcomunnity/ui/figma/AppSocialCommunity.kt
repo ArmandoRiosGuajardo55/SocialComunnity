@@ -33,6 +33,15 @@ import com.example.socialcomunnity.nube.UsuarioNube
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.LaunchedEffect
+import androidx.core.content.ContextCompat
+import com.example.socialcomunnity.nube.AppEstado
+import com.example.socialcomunnity.nube.NotificadorSistema
 
 // Pestañas por las que se pasa con un gesto horizontal. "Crear" queda fuera a propósito,
 // para no perder un borrador al deslizar sin querer.
@@ -89,6 +98,8 @@ fun AppSocialCommunity() {
     var perfil by remember { mutableStateOf<PerfilNube?>(null) }
     var publicaciones by remember { mutableStateOf<List<PostUi>>(emptyList()) }
     var notificaciones by remember { mutableStateOf<List<NotiUi>>(emptyList()) }
+    // Ids de las notificaciones ya conocidas: sirven para avisar solo de las que llegan después
+    var idsVistos by remember { mutableStateOf<Set<String>?>(null) }
     var usuarios by remember { mutableStateOf<List<UsuarioNube>>(emptyList()) }
 
     // Publicación (y comentario) que se abre al tocar una notificación
@@ -156,6 +167,7 @@ fun AppSocialCommunity() {
             ocupado = false
             if (uid.isNotBlank()) {
                 preferencias.edit().putBoolean("ya_inicio_sesion", true).apply()
+                Nube.registrarTokenDeEsteTelefono()
                 mensaje = ""
                 pestana = "inicio"
                 ruta = "app"
@@ -176,10 +188,22 @@ fun AppSocialCommunity() {
         var dejarPublicaciones: () -> Unit = {}
         var dejarNotificaciones: () -> Unit = {}
         var dejarUsuarios: () -> Unit = {}
+        idsVistos = null
         if (uidSesion.isNotBlank()) {
             dejarUsuarios = Nube.escucharUsuarios { usuarios = it }
             dejarPerfil = Nube.escucharPerfil(uidSesion) { perfil = it }
             dejarPublicaciones = Nube.escucharPublicaciones(uidSesion) { publicaciones = it }
+            dejarNotificaciones = Nube.escucharNotificaciones(uidSesion) { lista ->
+                // Con la app en segundo plano, lo que llega nuevo se muestra en la barra de Android
+                val anteriores = idsVistos
+                if (anteriores != null && !AppEstado.enPrimerPlano && (perfil?.notificaciones ?: true)) {
+                    lista.filter { it.nueva && it.id !in anteriores }.forEach {
+                        NotificadorSistema.mostrar(context, it.id, "Social Community", "${it.nombre} ${it.texto}")
+                    }
+                }
+                idsVistos = lista.map { it.id }.toSet()
+                notificaciones = lista
+            }
         }
         onDispose {
             dejarPerfil()
@@ -198,6 +222,30 @@ fun AppSocialCommunity() {
             dejarDeEscuchar = Nube.escucharPublicacion(id, uidSesion) { postVista = it }
         }
         onDispose { dejarDeEscuchar() }
+    }
+
+    // Android 13 o más: se pide una vez el permiso para mostrar avisos en la barra de notificaciones
+    val pedirPermisoAvisos = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    LaunchedEffect(ruta) {
+        if (ruta == "app" &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            !preferencias.getBoolean("pidio_permiso_avisos", false)
+        ) {
+            preferencias.edit().putBoolean("pidio_permiso_avisos", true).apply()
+            if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED
+            ) {
+                pedirPermisoAvisos.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+    }
+
+    // Al tocar una notificación del sistema, se abre la pantalla de notificaciones
+    LaunchedEffect(AppEstado.abrirNotificaciones, ruta) {
+        if (AppEstado.abrirNotificaciones && ruta == "app") {
+            AppEstado.abrirNotificaciones = false
+            irAPestana("notificaciones")
+        }
     }
 
     BackHandler(enabled = ruta == "app" && pestana != "inicio") {
@@ -334,6 +382,7 @@ fun AppSocialCommunity() {
                     }
                 }
             },
+            alRecuperarContrasena = { correo, alTerminar -> Nube.recuperarContrasena(correo, alTerminar) },
             alIrARegistro = {
                 mensaje = ""
                 ruta = "registro"
