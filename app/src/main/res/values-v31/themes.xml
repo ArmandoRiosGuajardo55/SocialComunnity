@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Android 12 o más: pantalla de arranque del sistema con el color y el logo de la app -->
+    <style name="Theme.SocialComunnity.Splash" parent="Theme.SocialComunnity">
+        <item name="android:windowSplashScreenBackground">#FFFF882C</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+    </style>
+</resources>

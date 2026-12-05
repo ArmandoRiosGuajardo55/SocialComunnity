@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "760453804652",
+    "project_id": "socialcommunity-a8866",
+    "storage_bucket": "socialcommunity-a8866.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:760453804652:android:b42d90ec66dd9a7d791e49",
+        "android_client_info": {
+          "package_name": "com.example.socialcomunnity"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCUiFQbE9Dn36_zIcUMMURwUtBGGu2QmTc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

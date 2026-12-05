@@ -57,6 +57,9 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.math.sqrt
+import android.content.Intent
+import com.example.socialcomunnity.nube.AppEstado
+import com.example.socialcomunnity.nube.NotificadorSistema
 
 private object ColoresApp {
     var fondo by mutableStateOf(Color(0xFF171717))
@@ -79,8 +82,43 @@ private val Gris get() = ColoresApp.gris
 private val TextoSecundario get() = ColoresApp.textoSecundario
 
 class MainActivity : ComponentActivity() {
+
+    // La app avisa si se está viendo en pantalla: así solo manda avisos del sistema cuando está en segundo plano
+    override fun onStart() {
+        super.onStart()
+        AppEstado.enPrimerPlano = true
+    }
+
+    override fun onStop() {
+        AppEstado.enPrimerPlano = false
+        super.onStop()
+    }
+
+    // Se tocó una notificación con la app ya abierta
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        leerAviso(intent)
+    }
+
+    private fun leerAviso(intent: Intent?) {
+        if (intent?.getBooleanExtra(NotificadorSistema.EXTRA_ABRIR, false) == true) {
+            AppEstado.abrirNotificaciones = true
+        }
+    }
+
+    @Suppress("DEPRECATION")
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Termina la pantalla de arranque (color y logo) y vuelve al tema normal de la app
+        setTheme(R.style.Theme_SocialComunnity)
         super.onCreate(savedInstanceState)
+
+        // El naranja del arranque no debe quedarse en las barras del sistema: la de abajo va en negro
+        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.BLACK))
+        window.navigationBarColor = android.graphics.Color.BLACK
+
+        NotificadorSistema.crearCanal(this)
+        leerAviso(intent)
 
         setContent {
             MaterialTheme {

@@ -1,0 +1,79 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Perfil de cada cuenta: lo ven los usuarios con sesión; solo el dueño lo modifica
+    match /usuarios/{uid} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null && request.auth.uid == uid;
+      allow delete: if false;
+
+      // Tokens de los teléfonos de la cuenta (para los avisos push): solo los ve y los maneja su dueño
+      match /tokens/{token} {
+        allow read, write: if request.auth != null && request.auth.uid == uid;
+      }
+    }
+
+    // Publicaciones
+    match /publicaciones/{id} {
+      allow read: if request.auth != null;
+
+      allow create: if request.auth != null
+                    && request.resource.data.autorUid == request.auth.uid
+                    && request.resource.data.texto is string
+                    && request.resource.data.texto.size() <= 1000
+                    && (request.resource.data.texto.size() > 0
+                        || request.resource.data.get('mediaUrl', '') != '');
+
+      // El autor puede editar o borrar lo suyo. Cualquier otra cuenta solo puede
+      // tocar "meGusta" (únicamente su propio me gusta) y sumar o restar 1 a "comentarios".
+      allow update: if request.auth != null
+                    && (resource.data.autorUid == request.auth.uid || cambioDeOtraCuenta());
+      allow delete: if request.auth != null && resource.data.autorUid == request.auth.uid;
+
+      function cambioDeOtraCuenta() {
+        let cambios = request.resource.data.diff(resource.data).affectedKeys();
+        return cambios.hasOnly(['meGusta', 'comentarios'])
+               && (!cambios.hasAny(['meGusta']) || soloMiMeGusta())
+               && (!cambios.hasAny(['comentarios']) || cambioDeUnComentario());
+      }
+
+      function soloMiMeGusta() {
+        let antes = resource.data.get('meGusta', []).toSet();
+        let despues = request.resource.data.meGusta.toSet();
+        return antes.difference(despues).hasOnly([request.auth.uid])
+               && despues.difference(antes).hasOnly([request.auth.uid]);
+      }
+
+      function cambioDeUnComentario() {
+        let antes = resource.data.get('comentarios', 0);
+        return request.resource.data.comentarios == antes + 1
+               || request.resource.data.comentarios == antes - 1;
+      }
+
+      // Comentarios de cada publicación
+      match /comentarios/{comentarioId} {
+        allow read: if request.auth != null;
+        allow create: if request.auth != null
+                      && request.resource.data.autorUid == request.auth.uid
+                      && request.resource.data.texto is string
+                      && request.resource.data.texto.size() > 0
+                      && request.resource.data.texto.size() <= 500;
+        allow delete: if request.auth != null && resource.data.autorUid == request.auth.uid;
+      }
+    }
+
+    // Notificaciones: solo las ve quien las recibe; las crea quien hace la acción
+    match /notificaciones/{id} {
+      allow read: if request.auth != null && resource.data.paraUid == request.auth.uid;
+      allow create: if request.auth != null
+                    && request.resource.data.deUid == request.auth.uid
+                    && request.resource.data.paraUid != request.auth.uid;
+      // Quien la recibe la marca como leída; quien la envió puede repetirla (me gusta otra vez)
+      allow update: if request.auth != null
+                    && (resource.data.paraUid == request.auth.uid
+                        || resource.data.deUid == request.auth.uid);
+      allow delete: if request.auth != null && resource.data.paraUid == request.auth.uid;
+    }
+  }
+}

@@ -1,0 +1,83 @@
+name: Release automática
+
+# Cada push a la rama principal compila la app y publica un release en GitHub con el APK adjunto.
+on:
+  push:
+    branches: [main, master]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+  workflow_dispatch: # también se puede lanzar a mano desde la pestaña Actions
+
+permissions:
+  contents: write # necesario para crear el release
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  apk-y-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      - name: Instalar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Preparar Gradle (con caché)
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Aceptar las licencias del SDK de Android
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
+      # google-services.json es la configuración de Firebase. Si no está en el repositorio,
+      # se toma del secreto GOOGLE_SERVICES_JSON (Settings > Secrets and variables > Actions).
+      - name: Preparar google-services.json
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+          fi
+          if [ ! -f app/google-services.json ]; then
+            echo "::error::Falta app/google-services.json. Súbelo al repositorio o guárdalo como secreto GOOGLE_SERVICES_JSON."
+            exit 1
+          fi
+
+      # Android firma el APK con una llave de depuración. Se guarda en la caché para que todas las
+      # versiones lleven la misma firma y se puedan instalar una encima de otra.
+      - name: Conservar la llave de firma
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: debug-keystore-v1
+
+      - name: Compilar el APK
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --stacktrace
+
+      - name: Publicar el release con el APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts | head -n 1)
+          VERSION=${VERSION:-1.0}
+          TAG="v${VERSION}-build.${GITHUB_RUN_NUMBER}"
+          APK="SocialCommunity-${TAG}.apk"
+
+          cp app/build/outputs/apk/debug/app-debug.apk "$APK"
+
+          gh release create "$TAG" "$APK" \
+            --target "$GITHUB_SHA" \
+            --title "Social Community ${VERSION} (build ${GITHUB_RUN_NUMBER})" \
+            --generate-notes
+
+          echo "Release publicado: $TAG" >> "$GITHUB_STEP_SUMMARY"
