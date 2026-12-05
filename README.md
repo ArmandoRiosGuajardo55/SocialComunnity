@@ -1,7 +1,7 @@
 # Social Community
 
-[![Release automática](https://github.com/ArmandoRiosGuajardo55/SocialComunnity/actions/workflows/release.yml/badge.svg)](https://github.com/ArmandoRiosGuajardo55/SocialComunnity/actions/workflows/release.yml)
-[![Último release](https://img.shields.io/github/v/release/ArmandoRiosGuajardo55/SocialComunnity?label=descargar%20APK)](https://github.com/ArmandoRiosGuajardo55/SocialComunnity/releases/latest)
+[![Release automática](https://github.com/ArmandoRiosGuajardo55/SocialComunnity/actions/workflows/release.yml/badge.svg?branch=master)](https://github.com/ArmandoRiosGuajardo55/SocialComunnity/actions/workflows/release.yml)
+[![Descargar APK](https://img.shields.io/badge/Descargar-APK-3DDC84?logo=android&logoColor=white)](https://github.com/ArmandoRiosGuajardo55/SocialComunnity/releases/latest)
 
 Red social para Android: publica texto, fotos y videos, sigue a otras personas, comenta y recibe notificaciones.
 
