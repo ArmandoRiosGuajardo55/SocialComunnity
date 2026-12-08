@@ -71,7 +71,7 @@ jobs:
           VERSION=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts | head -n 1)
           VERSION=${VERSION:-1.0}
           TAG="v${VERSION}-build.${GITHUB_RUN_NUMBER}"
-          APK="SocialCommunity-${TAG}.apk"
+          APK="SocialCommunity.apk"
 
           cp app/build/outputs/apk/debug/app-debug.apk "$APK"
 

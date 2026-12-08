@@ -91,58 +91,169 @@ flowchart LR
 
 Para usar la app sin compilar nada:
 
-1. Entra a la página de [**Releases**](https://github.com/ArmandoRiosGuajardo55/SocialComunnity/releases/latest) y descarga el archivo `.apk` de la versión más reciente.
-2. Ábrelo en tu teléfono Android. Si es la primera vez, Android te pedirá permitir la instalación desde esa fuente.
+1. Descarga el APK con este enlace directo: [**SocialCommunity.apk**](https://github.com/ArmandoRiosGuajardo55/SocialComunnity/releases/latest/download/SocialCommunity.apk). También lo encuentras en la página de [Releases](https://github.com/ArmandoRiosGuajardo55/SocialComunnity/releases/latest).
+2. Ábrelo desde tu teléfono Android. La primera vez, Android pide permiso para instalar apps desde esa fuente: pulsa **Configuración** y activa **Permitir desde esta fuente**.
 3. Pulsa **Instalar** y abre **Social Community**.
 
 Si Android no deja instalar una versión nueva encima de la anterior, desinstala la app y vuelve a instalarla.
 
 ## Cómo desarrollar
 
+Esta guía parte de cero: al terminar tendrás la app funcionando con tu propio Firebase y tu propio Cloudinary. Los nombres de los menús aparecen en español y, entre paréntesis, en inglés, porque las consolas cambian según el idioma de tu navegador.
+
 ### 1. Clonar el proyecto
 
-```bash
-git clone https://github.com/ArmandoRiosGuajardo55/SocialComunnity.git
+En Android Studio: **File → New → Project from Version Control**, pega esta dirección y pulsa **Clone**:
+
+```
+https://github.com/ArmandoRiosGuajardo55/SocialComunnity.git
 ```
 
-Ábrelo con Android Studio y espera a que Gradle sincronice.
+Espera a que abajo termine la barra de progreso de Gradle. La primera vez tarda unos minutos.
 
-### 2. Configurar Firebase
+### 2. Firebase: cuentas, base de datos y conexión con la app
 
-1. Crea un proyecto en la [consola de Firebase](https://console.firebase.google.com).
-2. Agrega una app de Android con el nombre de paquete `com.example.socialcomunnity`.
-3. Descarga el archivo `google-services.json` y colócalo en la carpeta `app/`.
-4. En **Authentication → Método de acceso**, activa **Correo electrónico/contraseña**.
-5. En **Firestore Database**, crea la base de datos y pega el contenido de `firestore.rules` en la pestaña **Reglas**.
+Firebase guarda las cuentas de las personas y todos los datos (publicaciones, comentarios, seguidores, notificaciones). Es gratis para este uso.
 
-### 3. Configurar Cloudinary
+#### 2.1 Crear el proyecto
 
-1. Crea una cuenta en [Cloudinary](https://cloudinary.com) y copia tu **Cloud name** desde el panel.
-2. En **Settings → Upload → Upload presets**, crea un preset de tipo **Unsigned**.
-3. Abre `app/src/main/java/com/example/socialcomunnity/nube/ConfigCloudinary.kt` y cambia los dos valores:
+1. Entra a [console.firebase.google.com](https://console.firebase.google.com) con tu cuenta de Google.
+2. Pulsa **Crear un proyecto** (*Add project*).
+3. Escribe un nombre, por ejemplo `SocialCommunity`, y pulsa **Continuar**.
+4. En Google Analytics puedes apagar el interruptor: la app no lo usa. Pulsa **Crear proyecto**.
+5. Cuando termine, pulsa **Continuar**.
 
-```kotlin
-const val NOMBRE_NUBE = "tu-cloud-name"
-const val PRESET = "tu-upload-preset"
-```
+#### 2.2 Registrar la app de Android
+
+1. En la página principal de tu proyecto pulsa el **ícono de Android** (o **Agregar app**, *Add app*).
+2. En **Nombre del paquete de Android** (*Android package name*) escribe exactamente:
+
+   ```
+   com.example.socialcomunnity
+   ```
+
+   Respeta las minúsculas y no agregues espacios. Este nombre no se puede cambiar después de registrarlo.
+3. El apodo es opcional. Deja vacío el campo **SHA-1**: no hace falta para iniciar sesión con correo y contraseña.
+4. Pulsa **Registrar app**.
+
+#### 2.3 Descargar `google-services.json` y ponerlo en su lugar
+
+1. Pulsa **Descargar google-services.json** (*Download google-services.json*).
+2. Mueve el archivo a la carpeta **`app/`** del proyecto, la que contiene el `build.gradle.kts` de la app. **No** va en la raíz del proyecto.
+   - En Android Studio, cambia el panel izquierdo de **Android** a **Project** (menú desplegable de arriba), y arrastra el archivo encima de la carpeta `app`.
+3. Revisa que el archivo se llame exactamente `google-services.json`. Si el navegador lo guardó como `google-services (1).json`, quítale el `(1)`.
+4. De vuelta en la consola de Firebase, pulsa **Siguiente** en los pasos que faltan y al final **Continuar a la consola**. No hay que copiar nada más: el proyecto ya trae las dependencias de Firebase.
+
+#### 2.4 Activar el inicio de sesión con correo y contraseña
+
+1. En el menú de la izquierda abre **Compilación → Authentication** (*Build → Authentication*) y pulsa **Comenzar** (*Get started*).
+2. Abre la pestaña **Sign-in method** (*Método de acceso*).
+3. Elige **Correo electrónico/contraseña** (*Email/Password*).
+4. Activa el **primer** interruptor, **Habilitar** (*Enable*). Deja apagado el segundo, "Vínculo de correo electrónico (acceso sin contraseña)".
+5. Pulsa **Guardar**.
+
+#### 2.5 Crear la base de datos
+
+1. En el menú de la izquierda abre **Compilación → Firestore Database** y pulsa **Crear base de datos** (*Create database*).
+2. Si te pide la edición, elige **Standard**. Deja el ID de la base de datos en `(default)`.
+3. Elige la **ubicación** más cercana a ti. No se puede cambiar después. Pulsa **Siguiente**.
+4. Elige **Iniciar en modo de producción** (*Start in production mode*) y pulsa **Crear**.
+
+#### 2.6 Pegar las reglas de seguridad
+
+Las reglas dicen quién puede leer y escribir cada dato. Sin ellas, la app no puede guardar nada.
+
+1. Dentro de **Firestore Database**, abre la pestaña **Reglas** (*Rules*).
+2. Borra todo el texto que hay.
+3. Abre el archivo `firestore.rules` de este proyecto, copia todo su contenido y pégalo.
+4. Pulsa **Publicar** (*Publish*).
+
+#### 2.7 Comprobar que quedó bien
+
+Ejecuta la app (paso 5), crea una cuenta y revisa en la consola:
+
+- En **Authentication → Users** aparece el correo con el que te registraste.
+- En **Firestore Database → Datos** aparece la colección `usuarios` con tu cuenta.
+
+Si la app muestra "Revisa las reglas de Firestore", las reglas del paso 2.6 no se publicaron: vuelve a pegarlas y pulsa **Publicar**.
+
+### 3. Cloudinary: fotos y videos
+
+Cloudinary guarda las fotos y videos que suben las personas. En Firestore solo queda la dirección de cada archivo. El plan gratuito alcanza para probar la app.
+
+#### 3.1 Crear la cuenta
+
+1. Entra a [cloudinary.com](https://cloudinary.com) y pulsa **Sign up for free**.
+2. Regístrate y confirma tu correo con el mensaje que te llega.
+3. Al terminar entras a la **Console** (el panel de Cloudinary).
+
+#### 3.2 Copiar el Cloud name
+
+1. En la barra lateral izquierda pulsa el ícono de **engranaje** (*Settings*).
+2. Abre **API Keys**.
+3. Copia el valor de **Cloud name**. También aparece en el **Dashboard**, arriba, bajo **Product Environment**.
+
+Solo necesitas el Cloud name. **No uses ni compartas el API Secret**: la app no lo necesita y nunca debe subirse a GitHub.
+
+#### 3.3 Crear el Upload preset
+
+El *upload preset* es una configuración que permite a la app subir archivos sin usar contraseñas.
+
+1. En **Settings** (engranaje) abre **Upload** y baja hasta la sección **Upload presets**. También puedes entrar directo a [console.cloudinary.com/app/settings/upload/presets](https://console.cloudinary.com/app/settings/upload/presets).
+2. Pulsa **Add upload preset**.
+3. En **Upload preset name** escribe un nombre sin espacios, por ejemplo `socialcommunity`.
+4. En **Signing mode** elige **Unsigned**. Si queda en **Signed**, las subidas fallan.
+5. Si quieres, en **Asset folder** escribe una carpeta para ordenar los archivos, por ejemplo `socialcommunity`. Es opcional.
+6. Pulsa **Save**.
+
+#### 3.4 Poner tus datos en la app
+
+1. En Android Studio abre el archivo `app/src/main/java/com/example/socialcomunnity/nube/ConfigCloudinary.kt`.
+2. Cambia los dos valores por los tuyos, entre comillas y respetando mayúsculas y minúsculas:
+
+   ```kotlin
+   const val NOMBRE_NUBE = "tu-cloud-name"   // el Cloud name del paso 3.2
+   const val PRESET = "tu-upload-preset"     // el nombre del preset del paso 3.3
+   ```
+
+#### 3.5 Comprobar que quedó bien
+
+Publica una foto desde la app. Después abre la Console de Cloudinary, entra a **Assets** y verás la imagen. Si no aparece, el mensaje de error de la app indica qué corregir:
+
+| Mensaje de Cloudinary | Qué revisar |
+|---|---|
+| `Upload preset not found` | El nombre de `PRESET` no coincide exactamente con el preset (mayúsculas, espacios). |
+| `Upload preset must be whitelisted for unsigned uploads` | El preset está en **Signed**. Cámbialo a **Unsigned** (paso 3.3, punto 4). |
+| `Invalid cloud_name` | `NOMBRE_NUBE` no es el **Cloud name** de tu cuenta (paso 3.2). |
+| `Falta configurar Cloudinary` | `NOMBRE_NUBE` o `PRESET` están vacíos. |
 
 ### 4. Notificaciones con la app cerrada (opcional)
 
-Con la app en segundo plano, los avisos aparecen en la barra de Android sin hacer nada más. Para que lleguen también con la app **cerrada**, hay que publicar la función de la carpeta `functions/`:
+Con la app en segundo plano, los avisos aparecen en la barra de Android sin hacer nada más. Para que lleguen también con la app **cerrada**, hay que publicar la función de la carpeta `functions/`. Esto requiere el plan **Blaze** de Firebase: se paga solo lo que se usa y tiene una cuota gratuita amplia, pero pide una tarjeta.
 
-```bash
-npm install -g firebase-tools
-firebase login
-firebase use --add            # elige tu proyecto
-cd functions && npm install && cd ..
-firebase deploy --only functions,firestore:rules
-```
+1. **Plan Blaze:** en la consola de Firebase, abajo a la izquierda, junto al nombre del plan (**Spark**), pulsa **Actualizar** (*Upgrade*), elige **Blaze** y sigue los pasos para vincular la tarjeta.
+2. **Node.js:** instala la versión **22 LTS** desde [nodejs.org](https://nodejs.org).
+3. **Publicar la función.** Abre una terminal en la carpeta del proyecto y ejecuta, uno por uno:
 
-Los correos de recuperar contraseña se pueden poner en español en **Authentication → Plantillas** de la consola de Firebase.
+   ```bash
+   npm install -g firebase-tools
+   firebase login
+   firebase use --add
+   cd functions
+   npm install
+   cd ..
+   firebase deploy --only functions,firestore:rules
+   ```
+
+   - `firebase login` abre el navegador para que inicies sesión con tu cuenta de Google.
+   - `firebase use --add` te deja elegir tu proyecto de la lista. Cuando pregunte por un alias, escribe `default`.
+4. **Comprobar:** en la consola de Firebase abre **Compilación → Functions**. Debe aparecer la función `enviarAvisoPush`.
+
+Los correos de recuperar contraseña salen en inglés por defecto. Para ponerlos en español abre **Authentication → Templates** (*Plantillas*), elige **Password reset** (*Restablecer contraseña*), pulsa el lápiz y cambia el idioma.
 
 ### 5. Ejecutar y compilar
 
-Conecta un teléfono o abre un emulador y pulsa **Run** en Android Studio. Desde la terminal:
+Conecta un teléfono con la depuración USB activada, o abre un emulador, y pulsa **Run** (el triángulo verde) en Android Studio. Desde la terminal:
 
 ```bash
 ./gradlew assembleDebug     # genera el APK en app/build/outputs/apk/debug/
@@ -155,11 +266,14 @@ El archivo `.github/workflows/release.yml` publica una versión nueva cada vez q
 
 1. GitHub Actions descarga el código y prepara Java 21 y Gradle.
 2. Compila el APK con `./gradlew assembleDebug`.
-3. Crea un release con la etiqueta `v<versionName>-build.<número>` (por ejemplo `v1.0-build.7`), con las notas generadas a partir de los commits y el APK adjunto.
+3. Crea un release con la etiqueta `v<versionName>-build.<número>` (por ejemplo `v1.0-build.7`), con las notas generadas a partir de los commits y el APK adjunto. El APK siempre se llama **`SocialCommunity.apk`**, sin el número de versión, así el enlace de descarga directa nunca cambia.
 
 Para cambiar el número de versión que aparece en el release, edita `versionName` en `app/build.gradle.kts`. El workflow no se ejecuta cuando el push solo cambia archivos `.md`, y también se puede lanzar a mano desde la pestaña **Actions**.
 
-Si `google-services.json` no está en el repositorio, guarda su contenido como secreto con el nombre `GOOGLE_SERVICES_JSON` en **Settings → Secrets and variables → Actions**.
+Dos ajustes en GitHub, una sola vez:
+
+1. **Permisos:** en tu repositorio abre **Settings → Actions → General**, baja hasta **Workflow permissions**, elige **Read and write permissions** y pulsa **Save**. Sin esto el workflow no puede crear el release.
+2. **Firebase:** si `google-services.json` no está subido al repositorio, abre **Settings → Secrets and variables → Actions → New repository secret**. En **Name** escribe `GOOGLE_SERVICES_JSON`, en **Secret** pega todo el contenido del archivo y pulsa **Add secret**.
 
 ## Autor
 
