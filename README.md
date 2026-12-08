@@ -1,7 +1,7 @@
 # Social Community
 
 [![Release automática](https://github.com/ArmandoRiosGuajardo55/SocialComunnity/actions/workflows/release.yml/badge.svg?branch=master)](https://github.com/ArmandoRiosGuajardo55/SocialComunnity/actions/workflows/release.yml)
-[![Descargar APK](https://img.shields.io/badge/Descargar-APK-3DDC84?logo=android&logoColor=white)](https://github.com/ArmandoRiosGuajardo55/SocialComunnity/releases/latest)
+[![Descargar APK](https://img.shields.io/badge/Descargar-APK-3DDC84?logo=android&logoColor=white)](https://github.com/ArmandoRiosGuajardo55/SocialComunnity/releases/latest/download/SocialCommunity.apk)
 
 Red social para Android: publica texto, fotos y videos, sigue a otras personas, comenta y recibe notificaciones.
 
@@ -89,7 +89,7 @@ flowchart LR
 
 ## Cómo instalar
 
-Para usar la app sin compilar nada:
+Para usar la app sin compilar nada. Por ahora solo hay versión para **Android** (`.apk`): la app está hecha en Kotlin y Jetpack Compose, así que no existe un `.ipa` para iPhone.
 
 1. Descarga el APK con este enlace directo: [**SocialCommunity.apk**](https://github.com/ArmandoRiosGuajardo55/SocialComunnity/releases/latest/download/SocialCommunity.apk). También lo encuentras en la página de [Releases](https://github.com/ArmandoRiosGuajardo55/SocialComunnity/releases/latest).
 2. Ábrelo desde tu teléfono Android. La primera vez, Android pide permiso para instalar apps desde esa fuente: pulsa **Configuración** y activa **Permitir desde esta fuente**.
@@ -265,15 +265,52 @@ Conecta un teléfono con la depuración USB activada, o abre un emulador, y puls
 El archivo `.github/workflows/release.yml` publica una versión nueva cada vez que se hace push a `main` (o `master`):
 
 1. GitHub Actions descarga el código y prepara Java 21 y Gradle.
-2. Compila el APK con `./gradlew assembleDebug`.
+2. Compila el APK. Si guardaste tu llave de firma como secreto (ver más abajo), compila el **APK de release firmado con tu llave**, que es el binario final. Si no hay llave, compila el APK de depuración: también se instala, pero no es el binario final.
 3. Crea un release con la etiqueta `v<versionName>-build.<número>` (por ejemplo `v1.0-build.7`), con las notas generadas a partir de los commits y el APK adjunto. El APK siempre se llama **`SocialCommunity.apk`**, sin el número de versión, así el enlace de descarga directa nunca cambia.
 
 Para cambiar el número de versión que aparece en el release, edita `versionName` en `app/build.gradle.kts`. El workflow no se ejecuta cuando el push solo cambia archivos `.md`, y también se puede lanzar a mano desde la pestaña **Actions**.
 
-Dos ajustes en GitHub, una sola vez:
+Ajustes en GitHub, una sola vez:
 
 1. **Permisos:** en tu repositorio abre **Settings → Actions → General**, baja hasta **Workflow permissions**, elige **Read and write permissions** y pulsa **Save**. Sin esto el workflow no puede crear el release.
 2. **Firebase:** si `google-services.json` no está subido al repositorio, abre **Settings → Secrets and variables → Actions → New repository secret**. En **Name** escribe `GOOGLE_SERVICES_JSON`, en **Secret** pega todo el contenido del archivo y pulsa **Add secret**.
+3. **Firma del APK (binario final):** sigue la guía de abajo. Sin este paso el workflow funciona, pero publica el APK de depuración.
+
+#### Firmar el APK con tu llave
+
+Android solo instala apps firmadas. La llave de firma es un archivo que te identifica como autor de la app. Con la misma llave, cada versión nueva se instala encima de la anterior sin borrar los datos.
+
+**Paso 1. Crear la llave** (una sola vez):
+
+1. En Android Studio abre **Build → Generate Signed App Bundle / APK…**.
+2. Elige **APK** y pulsa **Next**.
+3. Junto a **Key store path** pulsa **Create new…**.
+4. En **Key store path** elige una carpeta **fuera del proyecto**, por ejemplo `C:\Users\TU_USUARIO\llaves\`, y escribe el nombre `socialcommunity.jks`.
+5. Escribe una **Password** y repítela en **Confirm**. Esa es la contraseña del archivo de la llave.
+6. En **Alias** escribe `socialcommunity`. Escribe también una **Password** para la llave (puede ser la misma) y repítela.
+7. Deja **Validity** en 25 años. En **First and Last Name** escribe tu nombre. Pulsa **OK**.
+8. Cuando vuelva al asistente, ya puedes cerrarlo con **Cancel**: no hace falta compilar nada desde ahí.
+
+Anota el alias y las dos contraseñas, y guarda una copia del archivo `.jks` en otro lugar (USB o nube privada). **Si lo pierdes, nadie podrá actualizar la app sin desinstalarla.** Nunca subas ese archivo a GitHub.
+
+**Paso 2. Convertir la llave a texto.** GitHub guarda los secretos como texto. Abre **PowerShell** y ejecuta este comando, con tu ruta real. Copia el resultado al portapapeles:
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("C:\Users\TU_USUARIO\llaves\socialcommunity.jks")) | Set-Clipboard
+```
+
+**Paso 3. Guardar los 4 secretos.** En tu repositorio abre **Settings → Secrets and variables → Actions** y pulsa **New repository secret** cuatro veces:
+
+| Name | Secret (lo que pegas) |
+|---|---|
+| `KEYSTORE_BASE64` | Lo que copiaste en el paso 2 (Ctrl + V) |
+| `KEYSTORE_PASSWORD` | La contraseña del paso 1, punto 5 |
+| `KEY_ALIAS` | `socialcommunity` |
+| `KEY_PASSWORD` | La contraseña de la llave del paso 1, punto 6 |
+
+**Paso 4. Comprobar.** Entra a **Actions → Release automática → Run workflow**. En el registro, el paso **Compilar el APK de release firmado** debe terminar en verde y mostrar `Verifies`. Si en cambio sale un aviso amarillo que dice "No hay llave de firma", faltó guardar `KEYSTORE_BASE64`.
+
+La primera vez que instales un APK firmado con tu llave, Android puede negarse a actualizarlo sobre uno anterior de depuración. Desinstala la app una vez y vuelve a instalarla. A partir de ahí, cada versión se instala encima de la anterior.
 
 ## Autor
 
